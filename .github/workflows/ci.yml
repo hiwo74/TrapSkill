@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run tests (no dependencies)
+        run: node --test
+      - name: Demo smoke run
+        run: node examples/placeholder-key-demo.mjs
+      - name: Self-audit (only decoys/examples expected)
+        run: node src/cli.mjs audit .

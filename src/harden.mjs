@@ -1,46 +1,42 @@
-// TrapSkill — source hardening orchestrator.
+// TrapSkill — source hardening orchestrator (format-aware).
 //
 // Takes your own source text plus the exact literal values you want hidden, and:
 //   - replaces every occurrence of each value with a runtime-reveal expression,
-//   - injects the __tsReveal helper once (if any value was replaced),
-//   - optionally appends a synthetic decoy block as bait.
+//   - injects the language-appropriate reveal helper once (if any value was replaced),
+//   - optionally appends a synthetic decoy block in the right language.
 //
 // It only touches values YOU pass in — it does not guess what is a secret, and it
 // never phones home. Output is functionally identical: the hidden values rebuild to
-// the same bytes at runtime. Remember the honest scope from obfuscate.mjs: this
-// defeats text search, not execution. Keep real live secrets in env/secret managers.
+// the same bytes at runtime. Honest scope: this defeats text search, not execution.
+// Keep real live secrets in env/secret managers.
 
-import { obfuscateValue, REVEAL_HELPER_SOURCE } from "./obfuscate.mjs";
-import { decoyBlockSource } from "./decoys.mjs";
-
-const HELPER_MARKER = "function __tsReveal(";
+import { javascript } from "./formats/javascript.mjs";
 
 /**
- * Harden a source string.
- * @param {string} source - original source text.
+ * Harden a source string with a given format handler.
+ * @param {string} source
  * @param {object} [opts]
- * @param {string[]} [opts.secrets=[]] - exact literal values to hide (quotes excluded).
- * @param {boolean} [opts.plantDecoys=false] - append a synthetic decoy block.
- * @param {string} [opts.seed] - force a seed (testing/determinism); random per value otherwise.
- * @returns {{ output: string, replacements: number, hiddenValues: number, decoysPlanted: boolean, warnings: string[] }}
+ * @param {string[]} [opts.secrets=[]] exact literal values to hide (quotes excluded).
+ * @param {boolean} [opts.plantDecoys=false] append a synthetic decoy block.
+ * @param {string} [opts.seed] force a seed (testing); random per value otherwise.
+ * @param {object} [opts.handler] a format handler (default: javascript).
+ * @returns {{ output, replacements, hiddenValues, decoysPlanted, warnings, format }}
  */
-export function hardenSource(source, { secrets = [], plantDecoys = false, seed } = {}) {
+export function hardenSource(source, { secrets = [], plantDecoys = false, seed, handler = javascript } = {}) {
   if (typeof source !== "string") throw new TypeError("hardenSource expects source string");
   const warnings = [];
   let output = source;
   let replacements = 0;
   let hiddenValues = 0;
 
-  // Replace longest values first so a short secret that is a substring of a longer
-  // one does not corrupt the longer replacement.
+  // Longest first, so a short secret that is a substring of a longer one does not
+  // corrupt the longer replacement.
   const ordered = [...new Set(secrets.filter((s) => typeof s === "string" && s.length))]
     .sort((a, b) => b.length - a.length);
 
   for (const value of ordered) {
     const before = output;
     let count = 0;
-    // Replace the value wherever it appears inside a string literal or elsewhere,
-    // substituting a parenthesized reveal expression. Each hit gets its own seed.
     let idx = output.indexOf(value);
     if (idx === -1) {
       warnings.push(`value not found in source (nothing hidden): ${preview(value)}`);
@@ -49,9 +45,7 @@ export function hardenSource(source, { secrets = [], plantDecoys = false, seed }
     let rebuilt = "";
     let cursor = 0;
     while (idx !== -1) {
-      const { expr } = obfuscateValue(value, seed);
-      // Drop surrounding quotes if the value is a complete quoted literal, so we
-      // replace "KEY" -> (expr) rather than "(expr)".
+      const { expr } = handler.obfuscate(value, seed);
       const q = output[idx - 1];
       const qEnd = output[idx + value.length];
       const isQuoted = (q === '"' || q === "'" || q === "`") && qEnd === q;
@@ -73,13 +67,13 @@ export function hardenSource(source, { secrets = [], plantDecoys = false, seed }
     }
   }
 
-  if (hiddenValues > 0 && !output.includes(HELPER_MARKER)) {
-    output = REVEAL_HELPER_SOURCE + "\n\n" + output;
+  if (hiddenValues > 0 && !output.includes(handler.helperMarker)) {
+    output = handler.revealHelper + "\n\n" + output;
   }
 
   let decoysPlanted = false;
   if (plantDecoys) {
-    output = output + "\n\n" + decoyBlockSource({ label: "harden" }) + "\n";
+    output = output + "\n\n" + handler.decoyBlock() + "\n";
     decoysPlanted = true;
   }
 
@@ -87,7 +81,7 @@ export function hardenSource(source, { secrets = [], plantDecoys = false, seed }
     warnings.push("nothing changed: no matching secrets found and decoys not requested.");
   }
 
-  return { output, replacements, hiddenValues, decoysPlanted, warnings };
+  return { output, replacements, hiddenValues, decoysPlanted, warnings, format: handler.id };
 }
 
 function preview(v) {
