@@ -1,0 +1,45 @@
+{
+  "name": "trapskill",
+  "version": "0.1.0",
+  "description": "Defensive hardening toolkit for your own software: plant decoy/canary secrets and obfuscate string literals so plain-text extraction and casual reverse-engineering come up empty.",
+  "type": "module",
+  "bin": {
+    "trapskill": "src/cli.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node examples/placeholder-key-demo.mjs"
+  },
+  "keywords": [
+    "security",
+    "hardening",
+    "obfuscation",
+    "canary",
+    "honeypot",
+    "decoy",
+    "defensive"
+  ],
+  "author": "hiwo74",
+  "license": "MIT",
+  "homepage": "https://github.com/hiwo74/TrapSkill#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiwo74/TrapSkill.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hiwo74/TrapSkill/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "src",
+    "skills",
+    "examples",
+    "LICENSE",
+    "README.md"
+  ]
+}
