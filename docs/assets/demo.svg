@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="Animated terminal demo: a secret is found by grep, hidden by TrapSkill, then grep finds nothing">
+  <defs>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3ddc97"/><stop offset="1" stop-color="#5aa7ff"/>
+    </linearGradient>
+    <style>
+      text{font-family:"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;font-size:15px}
+      .p{fill:#3ddc97}.c{fill:#e6edf3}.dim{fill:#90a4b8}.bad{fill:#ff6b6b}.ok{fill:#3ddc97}.warn{fill:#ffb454}
+    </style>
+  </defs>
+
+  <!-- window -->
+  <rect x="0" y="0" width="760" height="300" rx="14" fill="#0b0f14" stroke="#1e2a36"/>
+  <rect x="0" y="0" width="760" height="38" rx="14" fill="#121820"/>
+  <rect x="0" y="24" width="760" height="14" fill="#121820"/>
+  <circle cx="22" cy="19" r="6" fill="#ff5f56"/><circle cx="44" cy="19" r="6" fill="#ffbd2e"/><circle cx="66" cy="19" r="6" fill="#27c93f"/>
+  <text x="380" y="24" text-anchor="middle" class="dim" font-size="13">trapskill — demo</text>
+  <rect x="0" y="296" width="760" height="4" rx="2" fill="url(#bar)" opacity="0.5"/>
+
+  <!-- lines: each fades in at its time, holds, resets at loop end (cycle = 11s) -->
+  <g>
+    <text x="22" y="72"><tspan class="p">$</tspan> <tspan class="c">grep -rn "sk-live" .</tspan>
+      <animate attributeName="opacity" dur="11s" repeatCount="indefinite" keyTimes="0;0.02;0.04;0.97;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+  <g>
+    <text x="22" y="100"><tspan class="dim">src/config.js:4:  const apiKey = </tspan><tspan class="bad">"sk-live-9f2a…e1"</tspan>
+      <animate attributeName="opacity" dur="11s" repeatCount="indefinite" keyTimes="0;0.10;0.12;0.97;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+  <g>
+    <text x="22" y="124" class="bad">✖ secret found in 1 file — anyone can grep it
+      <animate attributeName="opacity" dur="11s" repeatCount="indefinite" keyTimes="0;0.13;0.15;0.97;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+
+  <g>
+    <text x="22" y="160"><tspan class="p">$</tspan> <tspan class="c">trapskill harden src/config.js --secret "sk-live-9f2a…e1" --decoys</tspan>
+      <animate attributeName="opacity" dur="11s" repeatCount="indefinite" keyTimes="0;0.28;0.30;0.97;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+  <g>
+    <text x="22" y="184" class="ok">✓ 1 value hidden · reveal helper injected · decoys planted
+      <animate attributeName="opacity" dur="11s" repeatCount="indefinite" keyTimes="0;0.40;0.42;0.97;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+
+  <g>
+    <text x="22" y="220"><tspan class="p">$</tspan> <tspan class="c">grep -rn "sk-live" .</tspan>
+      <animate attributeName="opacity" dur="11s" repeatCount="indefinite" keyTimes="0;0.55;0.57;0.97;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+  <g>
+    <text x="22" y="244" class="dim">(no matches)
+      <animate attributeName="opacity" dur="11s" repeatCount="indefinite" keyTimes="0;0.62;0.64;0.97;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+  <g>
+    <text x="22" y="272" class="ok">✅ gone from text search — still rebuilds at runtime
+      <animate attributeName="opacity" dur="11s" repeatCount="indefinite" keyTimes="0;0.70;0.72;0.97;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+  <g>
+    <text x="470" y="272" class="warn" font-size="12">obfuscation ≠ encryption
+      <animate attributeName="opacity" dur="11s" repeatCount="indefinite" keyTimes="0;0.78;0.80;0.97;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+</svg>

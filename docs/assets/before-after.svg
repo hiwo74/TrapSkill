@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" role="img" aria-label="Before and after: grep finds the key, then after TrapSkill grep finds nothing while decoys sit as bait">
+  <defs>
+    <style>
+      text{font-family:"SFMono-Regular",Menlo,Consolas,monospace;font-size:14px}
+      .h{font-family:system-ui,Segoe UI,Arial;font-weight:700;font-size:15px}
+      .c{fill:#e6edf3}.dim{fill:#90a4b8}.bad{fill:#ff6b6b}.ok{fill:#3ddc97}.warn{fill:#ffb454}.p{fill:#3ddc97}
+    </style>
+  </defs>
+  <rect width="900" height="300" rx="14" fill="#0b0f14"/>
+
+  <!-- BEFORE -->
+  <rect x="20" y="20" width="415" height="260" rx="12" fill="#121820" stroke="#3a1d1d"/>
+  <text x="38" y="48" class="h" fill="#ff6b6b">BEFORE — exposed</text>
+  <text x="38" y="86"><tspan class="p">$</tspan> <tspan class="c">grep -rn "sk-live" .</tspan></text>
+  <text x="38" y="112" class="dim">src/config.js:4:</text>
+  <text x="38" y="134" class="c">const apiKey = <tspan class="bad">"sk-live-9f2a…e1"</tspan>;</text>
+  <text x="38" y="170" class="bad">✖ found in 1 file</text>
+  <text x="38" y="196" class="dim">a 2-second grep hands over the key,</text>
+  <text x="38" y="216" class="dim">the endpoint, and the logic.</text>
+
+  <!-- arrow -->
+  <path d="M446 150 L470 150" stroke="#3ddc97" stroke-width="3"/>
+  <path d="M470 150 l-8 -6 l0 12 z" fill="#3ddc97"/>
+  <text x="458" y="134" text-anchor="middle" class="dim" font-size="11">harden</text>
+
+  <!-- AFTER -->
+  <rect x="482" y="20" width="398" height="260" rx="12" fill="#121820" stroke="#19392b"/>
+  <text x="500" y="48" class="h" fill="#3ddc97">AFTER — trapped</text>
+  <text x="500" y="86"><tspan class="p">$</tspan> <tspan class="c">grep -rn "sk-live" .</tspan></text>
+  <text x="500" y="112" class="dim">(no matches)</text>
+  <text x="500" y="140" class="c">const apiKey = (__tsReveal("…",[…]));</text>
+  <text x="500" y="168" class="ok">✓ gone from text; rebuilds at runtime</text>
+  <text x="500" y="196" class="warn">⚑ decoy canaries planted as bait:</text>
+  <text x="500" y="216" class="dim">AKIAIOSFODNN7EXAMPLE_27E6_0 …</text>
+  <text x="500" y="236" class="dim">any live use = exfiltration tripwire</text>
+</svg>
