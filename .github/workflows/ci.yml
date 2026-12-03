@@ -21,5 +21,7 @@ jobs:
         run: node --test
       - name: Demo smoke run
         run: node examples/placeholder-key-demo.mjs
-      - name: Self-audit (only decoys/examples expected)
-        run: node src/cli.mjs audit .
+      - name: Self-audit shipped engine (only decoys/examples expected)
+        # Scans src/ only. The test/ fixtures deliberately contain realistic secret
+        # shapes to exercise high-severity detection, so they are not scanned here.
+        run: node src/cli.mjs audit src
