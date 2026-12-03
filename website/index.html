@@ -3,115 +3,425 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>TrapSkill — decoys & obfuscation for your own software</title>
-<meta name="description" content="Defensive hardening: plant decoy/canary secrets as tripwires and obfuscate string literals so plain-text extraction comes up empty. Honest about scope. MIT." />
+<title>TrapSkill: hide strings from grep, plant fake keys, find leaks</title>
+<meta name="description" content="TrapSkill hides the strings you choose from grep and strings, plants fake keys as tripwires, and scans your code for leaked credentials. Open source, zero dependencies, MIT." />
+<meta name="theme-color" content="#FF4D00" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M20 30V22a12 12 0 0 1 24 0v8' fill='none' stroke='%231B1511' stroke-width='6'/%3E%3Crect x='10' y='27' width='44' height='32' rx='9' fill='%23FF4D00'/%3E%3Ccircle cx='32' cy='40' r='5' fill='%23fff'/%3E%3Cpath d='M30 42h4l1 8h-6z' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <style>
-  :root{
-    --bg:#0b0f14; --panel:#121820; --panel2:#0e141b; --line:#1e2a36;
-    --ink:#e6edf3; --muted:#90a4b8; --brand:#3ddc97; --brand2:#5aa7ff; --warn:#ffb454;
-    --radius:14px; --mono:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
-    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  :root {
+    --paper: #ffffff;
+    --ink: #1b1511;
+    --soft: #6b5f57;
+    --orange: #ff4d00;
+    --ember: #ff8a2a;
+    --peach: #fff1e6;
+    --line: #eadfd6;
+    --term: #201914;
+    --term-ink: #f3e9e1;
+    --term-dim: #a8978a;
+    --display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --measure: 62ch;
   }
-  *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#13303a 0,transparent 60%),var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6}
-  a{color:var(--brand2);text-decoration:none}
-  a:hover{text-decoration:underline}
-  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
-  header{padding:22px 0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-  .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
-  .logo .mark{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#06231a;font-weight:900}
-  nav a{color:var(--muted);margin-left:18px;font-size:14px}
-  .hero{padding:72px 0 48px;text-align:center}
-  .badge{display:inline-block;font-size:12px;color:var(--brand);border:1px solid var(--line);background:var(--panel);padding:5px 12px;border-radius:999px;margin-bottom:22px}
-  h1{font-size:clamp(34px,6vw,56px);line-height:1.05;margin:0 0 16px;letter-spacing:-.02em}
-  h1 .grad{background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .lede{font-size:19px;color:var(--muted);max-width:640px;margin:0 auto 28px}
-  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-  .btn{padding:12px 20px;border-radius:10px;font-weight:600;font-size:15px}
-  .btn.primary{background:var(--brand);color:#06231a}
-  .btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
-  .card h3{margin:0 0 8px;font-size:17px}
-  .card p{margin:0;color:var(--muted);font-size:14.5px}
-  .kicker{color:var(--brand);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.12em;margin:48px 0 6px}
-  pre{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;font-family:var(--mono);font-size:13.5px}
-  code{font-family:var(--mono)}
-  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media(max-width:720px){.cmp{grid-template-columns:1fr}}
-  .cmp .tag{font-size:12px;color:var(--muted);margin-bottom:6px}
-  .warn{background:linear-gradient(180deg,#20160a,#161009);border:1px solid #4a3412;border-left:4px solid var(--warn);border-radius:12px;padding:18px 20px;margin:28px 0}
-  .warn strong{color:var(--warn)}
-  footer{border-top:1px solid var(--line);margin-top:56px;padding:28px 0;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
-  .pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+  body { overflow-x: clip; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--display); font-size: 18px; line-height: 1.55;
+    font-optical-sizing: auto;
+  }
+  a { color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  a:hover { color: var(--orange); }
+  :focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 6px; }
+  code, pre { font-family: var(--mono); }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- header ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 21px; letter-spacing: -0.01em; text-decoration: none; }
+  .brand svg { width: 30px; height: 30px; }
+  .top nav { display: flex; gap: 26px; align-items: center; font-size: 16px; }
+  .top nav a { text-decoration: none; color: var(--soft); }
+  .top nav a:hover { color: var(--ink); }
+  .top nav .gh { color: var(--ink); font-weight: 600; display: inline-flex; gap: 8px; align-items: center; }
+  .gh svg { width: 18px; height: 18px; }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 56px; align-items: center; padding: 56px 0 96px; }
+  h1 {
+    font-size: clamp(48px, 7.2vw, 92px); line-height: 0.94; letter-spacing: -0.045em;
+    font-weight: 800; margin: 0 0 28px; font-variation-settings: "opsz" 96;
+  }
+  h1 .strike { position: relative; white-space: nowrap; }
+  h1 .strike::after {
+    content: ""; position: absolute; left: -2%; right: -2%; top: 54%; height: 0.11em;
+    background: var(--orange); transform-origin: left center; transform: scaleX(var(--cut, 1));
+    border-radius: 2px;
+  }
+  .lede { font-size: 20px; color: var(--soft); max-width: 34ch; margin: 0 0 34px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 999px;
+    font: 600 17px/1 var(--display); text-decoration: none; border: 0; cursor: pointer;
+  }
+  .btn-primary { background: var(--ink); color: #fff; }
+  .btn-primary:hover { background: var(--orange); color: #fff; }
+  .install {
+    display: inline-flex; align-items: center; gap: 12px; padding: 7px 7px 7px 18px; border-radius: 999px;
+    border: 1.5px solid var(--line); font: 15px/1 var(--mono); color: var(--ink); background: var(--paper);
+  }
+  .install .dollar { color: var(--soft); user-select: none; }
+  .copy {
+    font: 600 14px/1 var(--display); background: var(--peach); color: var(--ink); border: 0;
+    padding: 9px 14px; border-radius: 999px; cursor: pointer; min-width: 68px;
+  }
+  .copy:hover { background: #ffe0c7; }
+
+  /* ---------- the demo ---------- */
+  .demo { position: relative; }
+  .demo::before {
+    content: ""; position: absolute; inset: -28px -28px -28px 40px; border-radius: 40px;
+    background: linear-gradient(140deg, var(--orange) 0%, var(--ember) 45%, #ffc28a 80%, #fff1e6 100%);
+    z-index: -1;
+  }
+  .window { background: var(--term); color: var(--term-ink); border-radius: 22px; overflow: hidden;
+    box-shadow: 0 30px 60px -30px rgba(120, 40, 0, .55); }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 12px 18px;
+    border-bottom: 1px solid #3a2e26; }
+  .file { font: 13px var(--mono); color: var(--term-dim); }
+  .toggle { display: inline-flex; background: #2f251e; border-radius: 999px; padding: 3px; }
+  .toggle button {
+    font: 600 13px/1 var(--display); color: var(--term-dim); background: transparent; border: 0;
+    padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .toggle button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+  .code { margin: 0; padding: 20px 22px 18px; font-size: 13.5px; line-height: 1.75; min-height: 214px; overflow-x: auto; }
+  .code .n { color: #6f5f53; user-select: none; display: inline-block; width: 2ch; margin-right: 14px; text-align: right; }
+  .code .c { color: var(--term-dim); }
+  .code .s { color: #ffb27a; }
+  .code .k { color: #ff8a5c; }
+  .code .bytes { color: #d7c6b8; }
+  .code .hit { background: rgba(255, 77, 0, .28); box-shadow: 0 0 0 2px rgba(255, 77, 0, .45); border-radius: 3px; }
+  .code .decoy { color: #ffd2a8; }
+  .shell { border-top: 1px solid #3a2e26; padding: 16px 22px 20px; font: 13.5px/1.7 var(--mono); background: #1a1410; min-height: 112px; }
+  .shell .p { color: var(--ember); }
+  .shell .ok { color: #9be3b0; }
+  .shell .bad { color: #ff8a5c; }
+  .shell .dim { color: var(--term-dim); }
+  .demo-note { margin: 18px 0 0 40px; font-size: 15px; color: var(--ink); max-width: 46ch; position: relative; }
+  [data-state] .after-only, [data-state="before"] .after-only { display: none; }
+  [data-state="after"] .after-only { display: inline; }
+  [data-state="after"] .before-only { display: none; }
+  .line-block { display: block; }
+  [data-state="after"] .shell .after-only { display: block; }
+
+  /* ---------- sections ---------- */
+  section { padding: 96px 0; }
+  h2 { font-size: clamp(34px, 4.4vw, 54px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 780; margin: 0 0 18px; max-width: 24ch; }
+  .intro { color: var(--soft); font-size: 19px; max-width: var(--measure); margin: 0 0 56px; }
+
+  /* tools: one row per command, text left, real output right */
+  .tool { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 48px; padding: 40px 0; border-top: 1.5px solid var(--line); align-items: start; }
+  .tool:last-child { border-bottom: 1.5px solid var(--line); }
+  .tool h3 { font-size: 28px; letter-spacing: -0.02em; font-weight: 720; margin: 0 0 10px; }
+  .tool p { margin: 0 0 14px; color: var(--soft); max-width: 42ch; }
+  .tool p code { font-size: 0.86em; background: var(--peach); color: var(--ink); padding: 2px 6px; border-radius: 5px; }
+  .out { margin: 0; background: var(--term); color: var(--term-ink); border-radius: 16px; padding: 18px 20px;
+    font-size: 13px; line-height: 1.7; overflow-x: auto; white-space: pre; }
+  .out .p { color: var(--ember); }
+  .out .dim { color: var(--term-dim); }
+  .out .hi { color: #ffb27a; }
+
+  /* steps: a real sequence, so numbers are earned */
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; counter-reset: step; }
+  .step { padding: 0 32px 0 0; }
+  .step + .step { padding-left: 32px; border-left: 1.5px solid var(--line); }
+  .step .num { font-size: 88px; line-height: 1; font-weight: 800; letter-spacing: -0.05em; color: var(--orange); margin-bottom: 18px; font-variation-settings: "opsz" 96; }
+  .step h3 { font-size: 26px; margin: 0 0 10px; letter-spacing: -0.02em; font-weight: 720; }
+  .step p { margin: 0; color: var(--soft); max-width: 32ch; }
+
+  /* honest scope: the one loud band */
+  .scope { background: var(--orange); color: var(--ink); padding: 104px 0; }
+  .scope h2 { font-size: clamp(46px, 7vw, 96px); line-height: 0.92; letter-spacing: -0.05em; max-width: 12ch; margin-bottom: 36px; font-weight: 800; }
+  .scope-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+  .scope p { margin: 0 0 16px; font-size: 19px; max-width: 46ch; }
+  .scope ul { margin: 0; padding: 0; list-style: none; }
+  .scope li { padding: 14px 0; border-top: 1.5px solid rgba(27, 21, 17, .25); font-size: 18px; display: grid; grid-template-columns: 112px 1fr; gap: 16px; }
+  .scope li:last-child { border-bottom: 1.5px solid rgba(27, 21, 17, .25); }
+  .scope li b { font-weight: 700; }
+  .scope a { font-weight: 600; }
+  .scope a:hover { color: #fff; }
+
+  /* formats */
+  table { width: 100%; border-collapse: collapse; font-size: 17px; }
+  th { text-align: left; font-weight: 600; color: var(--soft); font-size: 15px; padding: 0 16px 14px 0; }
+  td { padding: 18px 16px 18px 0; border-top: 1.5px solid var(--line); vertical-align: top; }
+  td:first-child { font-weight: 650; }
+  td code { font-size: 14px; color: var(--soft); }
+  .yes::before, .guide::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 10px; transform: translateY(-1px); }
+  .yes::before { background: var(--orange); }
+  .guide::before { border: 2px solid var(--orange); width: 6px; height: 6px; }
+
+  /* start */
+  .start { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 56px; align-items: start; }
+  .start .out { font-size: 14px; }
+
+  footer { padding: 40px 0 56px; border-top: 1.5px solid var(--line); color: var(--soft); font-size: 15px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+  footer a { color: var(--ink); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: 1fr; gap: 64px; padding-top: 28px; }
+    .demo::before { inset: -18px -14px -18px 24px; }
+    .demo-note { margin-left: 24px; }
+    .tool, .start, .scope-grid { grid-template-columns: 1fr; gap: 24px; }
+    .steps { grid-template-columns: 1fr; gap: 40px; }
+    .step, .step + .step { padding: 0; border: 0; }
+  }
+  @media (max-width: 620px) {
+    body { font-size: 17px; }
+    .wrap { padding: 0 20px; }
+    .top nav a:not(.gh) { display: none; }
+    section, .scope { padding: 72px 0; }
+    .install { font-size: 13px; }
+    .scope li { grid-template-columns: 1fr; gap: 4px; }
+    th:nth-child(2), td:nth-child(2) { display: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    h1 .strike::after { transition: transform .5s cubic-bezier(.2, .8, .2, 1) .15s; }
+    .code .swap { transition: opacity .25s ease; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="logo"><span class="mark">T</span> TrapSkill</div>
-    <nav>
-      <a href="#features">Features</a>
-      <a href="#how">How it works</a>
-      <a href="https://github.com/hiwo74/TrapSkill">GitHub</a>
-    </nav>
-  </header>
 
-  <section class="hero">
-    <span class="badge">Defensive only · MIT · zero dependencies</span>
-    <h1>Make your secrets <span class="grad">hard to grep</span><br/>and your decoys loud.</h1>
-    <p class="lede">TrapSkill plants synthetic canary credentials as tripwires and obfuscates the string literals you choose — so casual extraction and automated reverse-engineering come up empty. And it's honest about where that stops.</p>
-    <div class="cta">
-      <a class="btn primary" href="https://github.com/hiwo74/TrapSkill">Get it on GitHub</a>
-      <a class="btn ghost" href="#how">See how it works</a>
-    </div>
-  </section>
+<header class="wrap top">
+  <a class="brand" href="#" aria-label="TrapSkill home">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30V22a12 12 0 0 1 24 0v8" fill="none" stroke="#1B1511" stroke-width="6"/><rect x="10" y="27" width="44" height="32" rx="9" fill="#FF4D00"/><circle cx="32" cy="40" r="5" fill="#fff"/><path d="M30 42h4l1 8h-6z" fill="#fff"/></svg>
+    TrapSkill
+  </a>
+  <nav aria-label="Main">
+    <a href="#tools">What it does</a>
+    <a href="#scope">Limits</a>
+    <a href="https://github.com/hiwo74/TrapSkill/tree/master/docs">Docs</a>
+    <a class="gh" href="https://github.com/hiwo74/TrapSkill">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+  </nav>
+</header>
 
-  <section id="features">
-    <div class="kicker">What it does</div>
-    <div class="grid">
-      <div class="card"><h3>🪤 Decoys &amp; canaries</h3><p>Generate believable-but-fake credentials. Scrapers waste effort on dead tokens, and any live use is a clean exfiltration tripwire.</p></div>
-      <div class="card"><h3>🙈 String obfuscation</h3><p>Chosen literals become a runtime-rebuilt expression. They vanish from <code>grep</code>, <code>strings</code>, and a quick read — with per-value polymorphism.</p></div>
-      <div class="card"><h3>🔎 Secret audit</h3><p>Scan a file or tree for credential-shaped literals. Redacted output, decoys auto-downgraded, so real leaks stand out.</p></div>
-      <div class="card"><h3>🌐 Multi-format</h3><p>JavaScript / TypeScript / Electron and Python are rewritten directly; WASM &amp; Android ship as honest guidance appendices.</p></div>
-      <div class="card"><h3>🤖 Agent skill</h3><p>A packaged playbook (decide → trap → verify) so a coding agent applies it correctly and safely.</p></div>
-      <div class="card"><h3>🧪 Verifiable</h3><p>Hidden values rebuild to identical bytes. Run your own tests against the output — equivalence is the contract.</p></div>
-    </div>
-  </section>
-
-  <section id="how">
-    <div class="kicker">How it works</div>
-    <div class="cmp">
-      <div>
-        <div class="tag">Before — key visible to grep</div>
-<pre><code>const apiKey =
-  "sk-demo-PLACEHOLDER-0000";</code></pre>
-      </div>
-      <div>
-        <div class="tag">After — gone from text, rebuilt at runtime</div>
-<pre><code>const apiKey =
-  (__tsReveal("qp8616o1yfsb",
-    [197,55,160,207,143,233, …]));</code></pre>
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Your strings are one <span class="strike" id="strike">grep</span> away.</h1>
+      <p class="lede">TrapSkill hides the values you choose from <strong>grep</strong> and <strong>strings</strong>, plants fake keys that act as tripwires, and finds the credentials you already leaked. Open source, no dependencies.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/hiwo74/TrapSkill">View on GitHub</a>
+        <span class="install"><span><span class="dollar">$ </span>npx github:hiwo74/TrapSkill audit .</span>
+          <button class="copy" type="button" data-copy="npx github:hiwo74/TrapSkill audit .">Copy</button></span>
       </div>
     </div>
-    <pre><code># try it in 30 seconds
-git clone https://github.com/hiwo74/TrapSkill.git &amp;&amp; cd TrapSkill
-node examples/placeholder-key-demo.mjs
-node src/cli.mjs audit .</code></pre>
-  </section>
 
-  <div class="warn">
-    <strong>Honest scope.</strong> Obfuscation hides values from <em>text search</em>, not from
-    <em>execution</em>. Anyone who runs the code recovers the value. <strong>Never ship a real,
-    live credential in a file — hidden or not.</strong> Real secrets belong in environment
-    variables or a secret manager. TrapSkill raises cost and sets traps; it is not a vault.
+    <div class="demo">
+      <div class="window" id="demo" data-state="before">
+        <div class="bar">
+          <span class="file">src/config.js</span>
+          <div class="toggle" role="group" aria-label="Show code">
+            <button type="button" data-set="before" aria-pressed="true">Before</button>
+            <button type="button" data-set="after" aria-pressed="false">After TrapSkill</button>
+          </div>
+        </div>
+<pre class="code" aria-live="polite"><span class="n">1</span><span class="k">import</span> { createClient } <span class="k">from</span> <span class="s">"./api.js"</span>;
+<span class="n">2</span>
+<span class="before-only"><span class="n">3</span><span class="k">const</span> apiKey = <span class="s hit">"sk-demo-PLACEHOLDER-0000"</span>;</span><span class="after-only"><span class="n">3</span><span class="k">const</span> apiKey = __tsReveal(<span class="s">"qp8616o1yfsb"</span>,
+<span class="n"> </span>  <span class="bytes">[197,55,160,207,143,233,86,14,78,48,20,88,</span>
+<span class="n"> </span>  <span class="bytes"> 231,140,222,95,98,153,143,70,106,148,249,51]</span>);</span>
+<span class="n">4</span><span class="k">export const</span> client = createClient({ key: apiKey });
+<span class="after-only"><span class="n">5</span>
+<span class="n">6</span><span class="c">// Fake keys. If one is ever used, this file leaked.</span>
+<span class="n">7</span><span class="k">const</span> __trapCanary_deaa = [<span class="decoy">"AKIAIOSFODNN7EXAMPLE_DEAA_0"</span>,
+<span class="n"> </span>  <span class="decoy">"trap_canary_openai_deaa_a95687b9dd469d76"</span>];</span></pre>
+        <div class="shell">
+          <div><span class="p">$</span> grep -rn "sk-demo" src/</div>
+          <div class="before-only"><span class="bad">src/config.js:3:</span> const apiKey = "sk-demo-PLACEHOLDER-0000";</div>
+          <div class="after-only"><span class="dim">(no matches)</span></div>
+          <div class="after-only"><span class="ok">apiKey still equals "sk-demo-PLACEHOLDER-0000" when the code runs.</span></div>
+        </div>
+      </div>
+      <p class="demo-note">This is real output from <code>trapskill harden</code>. The value is rebuilt byte for byte at runtime, so the app behaves the same.</p>
+    </div>
   </div>
 
-  <footer>
-    <div>© <span id="y"></span> hiwo74 · <a href="https://github.com/hiwo74/TrapSkill/blob/master/LICENSE">MIT</a></div>
-    <div><span class="pill">Defensive use only</span></div>
-  </footer>
-</div>
-<script>document.getElementById("y").textContent=new Date().getFullYear();</script>
+  <section id="tools">
+    <div class="wrap">
+      <h2>Three commands, one CLI.</h2>
+      <p class="intro">Node 18 or newer, nothing to install from npm, no build step. Every command reads your code and writes somewhere else, so your source files are never changed.</p>
+
+      <div class="tool">
+        <div>
+          <h3>Hide a value</h3>
+          <p>Turn a string into an expression that rebuilds it at runtime. Each value gets a fresh seed, so two builds of the same string never look alike.</p>
+          <p>Works on JavaScript, TypeScript, Electron and Python. The JS and Python helpers share one algorithm and are tested against each other.</p>
+        </div>
+<pre class="out"><span class="p">$</span> trapskill harden src/config.js \
+    --secret "sk-demo-PLACEHOLDER-0000" --decoys
+<span class="dim">hardened (javascript) -> .trapskill-hardened/config.js
+  values hidden:   1
+  decoys planted:  true</span>
+
+<span class="hi">const</span> apiKey = __tsReveal("qp8616o1yfsb",
+  [197,55,160,207,143,233, …]);</pre>
+      </div>
+
+      <div class="tool">
+        <div>
+          <h3>Plant decoys</h3>
+          <p>Generate fake credentials that look real enough to scrape. They unlock nothing, so anyone who tries one has told you your code was copied.</p>
+        </div>
+<pre class="out"><span class="p">$</span> trapskill decoys --count 3 --label prod
+<span class="dim">// SYNTHETIC canary credentials. None are valid.</span>
+<span class="dim">// tag: deaa</span>
+AKIAIOSFODNN7EXAMPLE_DEAA_0
+trap_canary_openai_deaa_a95687b9dd469d76a25d9921
+trap_canary_scm_deaa_1781afceb46d00eb3157</pre>
+      </div>
+
+      <div class="tool">
+        <div>
+          <h3>Find leaks</h3>
+          <p>Scan a file or a whole repo for credential-shaped strings. Matches are redacted in the output, and your own decoys are ranked down so the real problems stand out.</p>
+          <p>It runs on its own repo in CI on every push.</p>
+        </div>
+<pre class="out"><span class="p">$</span> trapskill audit ./src
+scanned 1 file(s); 2 finding(s)
+
+config.js
+  <span class="hi">[high]</span> aws-access-key @ 2:14  AKIA…K2B (20 chars)
+  <span class="hi">[high]</span> github-token @ 3:13  ghp_…xY5 (40 chars)
+
+<span class="dim">Move likely-real secrets into env/secret managers.</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Built for coding agents too.</h2>
+      <p class="intro">TrapSkill ships as an agent skill. It gives your coding agent a fixed routine to follow, so they don't guess what to hide.</p>
+      <div class="steps">
+        <div class="step">
+          <div class="num">1</div>
+          <h3>Decide</h3>
+          <p>Hide only the exact values you name. The agent never guesses that a string is a secret.</p>
+        </div>
+        <div class="step">
+          <div class="num">2</div>
+          <h3>Trap</h3>
+          <p>Hide those values and plant decoys written in the file's own language.</p>
+        </div>
+        <div class="step">
+          <div class="num">3</div>
+          <h3>Verify</h3>
+          <p>Run your tests against the hardened copy and ship it only if they pass.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scope" id="scope">
+    <div class="wrap">
+      <h2>It's a trap, not a vault.</h2>
+      <div class="scope-grid">
+        <div>
+          <p>Hiding a value stops text search. It does not stop someone who runs your code: the value is rebuilt in memory, and a debugger will find it.</p>
+          <p><b>Never ship a real, live credential in a file, hidden or not.</b> Real secrets belong in environment variables or a secret manager.</p>
+          <p><a href="https://github.com/hiwo74/TrapSkill/blob/master/skills/trapskill/references/honest-scope.md">Read the full threat model</a></p>
+        </div>
+        <ul>
+          <li><b>Good for</b><span>Making a two-second grep turn into real reverse-engineering work.</span></li>
+          <li><b>Good for</b><span>Catching scrapers when a decoy key is used.</span></li>
+          <li><b>Good for</b><span>Keeping endpoints, flags and prompts out of plain sight.</span></li>
+          <li><b>Not for</b><span>Protecting live API keys, or cracking software you don't own.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What it covers.</h2>
+      <p class="intro">Languages it can rewrite get full support. For binaries it doesn't rewrite, it gives you a written guide instead of pretending.</p>
+      <table>
+        <thead><tr><th>Format</th><th>Extensions</th><th>Support</th></tr></thead>
+        <tbody>
+          <tr><td>JavaScript, TypeScript, Electron</td><td><code>.js .mjs .cjs .ts .tsx .jsx</code></td><td class="yes">Hide and plant decoys</td></tr>
+          <tr><td>Python</td><td><code>.py .pyw</code></td><td class="yes">Hide and plant decoys</td></tr>
+          <tr><td>WebAssembly</td><td><code>.wasm</code></td><td class="guide"><a href="https://github.com/hiwo74/TrapSkill/blob/master/skills/trapskill/references/format-wasm.md">Guide</a></td></tr>
+          <tr><td>Android</td><td><code>.apk .aab .dex</code></td><td class="guide"><a href="https://github.com/hiwo74/TrapSkill/blob/master/skills/trapskill/references/format-android.md">Guide</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap start">
+      <div>
+        <h2>Try it in a minute.</h2>
+        <p class="intro" style="margin-bottom:28px">Clone the repo and run the demo. It hides a placeholder key, greps for it, and shows the rebuilt value.</p>
+        <a class="btn btn-primary" href="https://github.com/hiwo74/TrapSkill">View on GitHub</a>
+      </div>
+<pre class="out"><span class="p">$</span> git clone https://github.com/hiwo74/TrapSkill.git
+<span class="p">$</span> cd TrapSkill
+<span class="p">$</span> node examples/placeholder-key-demo.mjs
+<span class="p">$</span> npm test   <span class="dim"># 16 tests, nothing to install</span></pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>TrapSkill by <a href="https://github.com/hiwo74">hiwo74</a>. <a href="https://github.com/hiwo74/TrapSkill/blob/master/LICENSE">MIT license</a>.</span>
+    <span>For hardening software you own. <a href="https://github.com/hiwo74/TrapSkill/blob/master/DISCLAIMER.md">Disclaimer</a></span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var demo = document.getElementById("demo");
+    var strike = document.getElementById("strike");
+    var buttons = demo.querySelectorAll("[data-set]");
+    var touched = false;
+
+    function show(state) {
+      demo.setAttribute("data-state", state);
+      buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.set === state)); });
+      strike.style.setProperty("--cut", state === "after" ? 1 : 0);
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () { touched = true; show(b.dataset.set); });
+    });
+
+    // one orchestrated moment: show the leak, then hide it
+    show("before");
+    var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(function () { if (!touched) show("after"); }, still ? 0 : 1800);
+
+    document.querySelectorAll("[data-copy]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        navigator.clipboard.writeText(btn.dataset.copy).then(function () {
+          btn.textContent = "Copied";
+          setTimeout(function () { btn.textContent = "Copy"; }, 1600);
+        });
+      });
+    });
+  })();
+</script>
 </body>
 </html>
